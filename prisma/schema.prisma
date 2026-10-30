@@ -1,0 +1,105 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+    provider = "prisma-client"
+    output = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum orderSide {
+  BUY 
+  SELL
+}
+
+enum OrderStatus {
+  CREATED 
+  OPEN
+  PARTIALLY_FILLED
+  FILLED
+  CANCELED
+  REJECTED
+  EXPIRED 
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  name String 
+  email String @unique 
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  accounts Account[]  
+}
+
+model Account {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  currency String @default("INR") @db.VarChar(3)
+  availableBalance Decimal @default(0) @db.Decimal(18, 2)
+  reservedBalance Decimal @default(0) @db.Decimal(18, 2)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+  orders Order[]
+  
+  @@index([userId])
+}
+
+model Order {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @db.Uuid
+  symbol String @db.VarChar(16)
+  side orderSide
+  status OrderStatus @default(CREATED)
+  quantity Int 
+  filledQuantity Int @default(0)
+  limitPrice Decimal @db.Decimal(18, 2)
+  reservedAmount Decimal @default(0) @db.Decimal(18, 2)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  account Account @relation(fields: [accountId], references: [id])
+  events OrderEvent[]
+  buyTrades Trade[] @relation("BuyOrder")
+  sellTrades Trade[] @relation("SellOrder")
+
+  @@index([accountId, createdAt])
+  @@index([status, symbol, side, limitPrice, createdAt])
+}
+
+model OrderEvent {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  fromStatus OrderStatus?
+  toStatus OrderStatus
+  reason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id])
+  @@index([orderId, createdAt])
+}
+
+model Trade {
+  id String @id @default(uuid()) @db.Uuid
+  symbol String @db.VarChar(16)
+  buyOrderId String @db.Uuid
+  sellOrderId String @db.Uuid
+  quantity Int 
+  price Decimal @db.Decimal(18,2)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  buyOrder Order @relation("BuyOrder", fields: [buyOrderId], references: [id])
+  sellOrder Order @relation("SellOrder", fields: [sellOrderId], references: [id])
+
+  @@index([symbol, createdAt])
+}
+
+model Holding {
+  id S
+}

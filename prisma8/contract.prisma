@@ -1,0 +1,108 @@
+// use prisma-8
+// Printed from prisma/schema.prisma by `prisma contract print`.
+
+namespace public {
+  model User {
+    id        Uuid                 @id @onCreate(uuid())
+    name      String
+    email     String
+    createdAt TimestamptzString(6) @default(now())
+    accounts  Account[]
+
+    @@index([email], map: "User_email_key", unique: true)
+  }
+
+  model Account {
+    id               Uuid                 @id @onCreate(uuid())
+    userId           Uuid
+    currency         VarChar(3)           @default("INR")
+    availableBalance Numeric(18, 2)       @default(0)
+    reservedBalance  Numeric(18, 2)       @default(0)
+    createdAt        TimestamptzString(6) @default(now())
+    updatedAt        TimestamptzString(6) @default(now())
+    orders           Order[]
+    holdings         Holding[]
+    user             User                 @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+    @@index([userId], map: "Account_userId_idx")
+  }
+
+  model Order {
+    id             Uuid                 @id @onCreate(uuid())
+    accountId      Uuid
+    symbol         VarChar(16)
+    side           pg.enum(orderSide)
+    status         pg.enum(OrderStatus) @default("CREATED")
+    quantity       Int
+    filledQuantity Int                  @default(0)
+    limitPrice     Numeric(18, 2)
+    reservedAmount Numeric(18, 2)       @default(0)
+    createdAt      TimestamptzString(6) @default(now())
+    updatedAt      TimestamptzString(6) @default(now())
+    events         OrderEvent[]
+    account        Account              @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: Cascade, index: "Order_accountId_createdAt_idx")
+    buyTrades      Trade[]              @relation(name: "Trade_buyOrder")
+    sellTrades     Trade[]              @relation(name: "Trade_sellOrder")
+
+    @@index([accountId, createdAt], map: "Order_accountId_createdAt_idx")
+    @@index([status, symbol, side, limitPrice, createdAt], map: "Order_status_symbol_side_limitPrice_createdAt_idx")
+  }
+
+  model OrderEvent {
+    id         Uuid                  @id @onCreate(uuid())
+    orderId    Uuid
+    fromStatus pg.enum(OrderStatus)?
+    toStatus   pg.enum(OrderStatus)
+    reason     String?
+    createdAt  TimestamptzString(6)  @default(now())
+    order      Order                 @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Cascade, index: "OrderEvent_orderId_createdAt_idx")
+
+    @@index([orderId, createdAt], map: "OrderEvent_orderId_createdAt_idx")
+  }
+
+  model Trade {
+    id          Uuid                 @id @onCreate(uuid())
+    symbol      VarChar(16)
+    buyOrderId  Uuid
+    sellOrderId Uuid
+    quantity    Int
+    price       Numeric(18, 2)
+    createdAt   TimestamptzString(6) @default(now())
+    buyOrder    Order                @relation(name: "Trade_buyOrder", fields: [buyOrderId], references: [id], onDelete: Restrict, onUpdate: Cascade, index: false)
+    sellOrder   Order                @relation(name: "Trade_sellOrder", fields: [sellOrderId], references: [id], onDelete: Restrict, onUpdate: Cascade, index: false)
+
+    @@index([symbol, createdAt], map: "Trade_symbol_createdAt_idx")
+  }
+
+  model Holding {
+    id          Uuid                 @id @onCreate(uuid())
+    accountId   Uuid
+    symbol      VarChar(16)
+    availableQuantity Int @default(0)
+    reservedQuantity Int @default(0)
+    createdAt TimestamptzString(6) @default(now())
+    account     Account              @relation(
+      fields: [accountId],
+      references: [id], 
+      onDelete: Restrict, 
+      onUpdate: Cascade,
+      )
+
+    @@index([accountId, symbol], unique: true, name: "Holding_account_symbol_unique")
+  }
+
+  native_enum orderSide {
+    BUY = "BUY"
+    SELL = "SELL"
+  }
+
+  native_enum OrderStatus {
+    CREATED = "CREATED"
+    OPEN = "OPEN"
+    PARTIALLY_FILLED = "PARTIALLY_FILLED"
+    FILLED = "FILLED"
+    CANCELED = "CANCELED"
+    REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"
+  }
+}

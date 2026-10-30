@@ -1,0 +1,199 @@
+[
+  {
+    "id": "table.Holding",
+    "label": "Create table \"Holding\"",
+    "summary": "Creates table \"Holding\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Holding"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Holding\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Holding\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Holding\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Holding\"",
+        "sql": "CREATE TABLE \"public\".\"Holding\" (\n  \"accountId\" uuid NOT NULL,\n  \"availableQuantity\" int4 DEFAULT 0 NOT NULL,\n  \"createdAt\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"reservedQuantity\" int4 DEFAULT 0 NOT NULL,\n  \"symbol\" character varying(16) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Holding\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Holding\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Holding\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.Holding.Holding_accountId_idx_cbfb3085",
+    "label": "Create index \"Holding_accountId_idx_cbfb3085\" on \"Holding\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Holding_accountId_idx_cbfb3085",
+        "table": "Holding"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Holding_accountId_idx_cbfb3085\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Holding_accountId_idx_cbfb3085\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Holding_accountId_idx_cbfb3085\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Holding_accountId_idx_cbfb3085\"",
+        "sql": "CREATE INDEX \"Holding_accountId_idx_cbfb3085\" ON \"public\".\"Holding\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Holding_accountId_idx_cbfb3085\" exists on \"Holding\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Holding_accountId_idx_cbfb3085\"",
+          "i",
+          "I",
+          "\"public\".\"Holding\"",
+          "btree",
+          "[\"accountId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Holding.Holding_account_symbol_unique_e777468d",
+    "label": "Create index \"Holding_account_symbol_unique_e777468d\" on \"Holding\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Holding_account_symbol_unique_e777468d",
+        "table": "Holding"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Holding_account_symbol_unique_e777468d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Holding_account_symbol_unique_e777468d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Holding_account_symbol_unique_e777468d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Holding_account_symbol_unique_e777468d\"",
+        "sql": "CREATE UNIQUE INDEX \"Holding_account_symbol_unique_e777468d\" ON \"public\".\"Holding\" (\"accountId\", \"symbol\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Holding_account_symbol_unique_e777468d\" exists on \"Holding\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Holding_account_symbol_unique_e777468d\"",
+          "i",
+          "I",
+          "\"public\".\"Holding\"",
+          "btree",
+          "[\"accountId\",\"symbol\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Holding.Holding_accountId_fkey",
+    "label": "Add foreign key \"Holding_accountId_fkey\" on \"Holding\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Holding_accountId_fkey",
+        "table": "Holding"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Holding_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Holding_accountId_fkey",
+          "public",
+          "\"public\".\"Holding\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Holding_accountId_fkey\" on \"Holding\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Holding_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Holding\"\nADD CONSTRAINT \"Holding_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"Account\" (\"id\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Holding_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Holding_accountId_fkey",
+          "public",
+          "\"public\".\"Holding\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"Account\"",
+          "[\"id\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  }
+]
